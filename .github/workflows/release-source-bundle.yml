@@ -1,0 +1,33 @@
+name: Source and documentation bundle
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify open-source license
+        run: test -s LICENSE
+      - name: Build code and documentation archive
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix=Protocol-Helios-${{ github.ref_name }}/ HEAD README.md LICENSE SECURITY.md TERMS_OF_USE.md CODE_OF_CONDUCT.md docs schemas scripts tests > dist/Protocol-Helios-${{ github.ref_name }}.tar.gz
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+      - name: Upload source bundle and checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Protocol-Helios-${{ github.sha }}-source-bundle
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
